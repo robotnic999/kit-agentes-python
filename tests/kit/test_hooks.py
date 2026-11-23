@@ -176,3 +176,32 @@ def test_planner_no_puede_usar_otros_comandos(texto: str) -> None:
     resultado = bash_planner(texto)
     assert resultado.returncode == 2
     assert "planner" in resultado.stderr
+
+
+# ---------- proteger_main.py con cd y git -C ----------
+
+
+@pytest.fixture
+def otro_repo_en_rama(tmp_path: Path) -> Path:
+    """Segundo repo, ya en una rama de trabajo."""
+    otro = tmp_path / "otro repo"
+    otro.mkdir()
+    git(otro, "init", "-b", "main")
+    git(otro, "config", "user.email", "test@example.com")
+    git(otro, "config", "user.name", "Test")
+    (otro / "a.txt").write_text("a")
+    git(otro, "add", ".")
+    git(otro, "commit", "-m", "inicial")
+    git(otro, "switch", "-c", "feat/x")
+    return otro
+
+
+def test_cd_a_un_repo_en_rama_permite_commit(repo: Path, otro_repo_en_rama: Path) -> None:
+    assert comando(repo, f'cd "{otro_repo_en_rama}" && git commit -m x') == 0
+    assert comando(repo, f'git -C "{otro_repo_en_rama}" commit -m x') == 0
+
+
+def test_cd_a_un_repo_en_main_bloquea_commit(repo: Path, otro_repo_en_rama: Path) -> None:
+    assert comando(otro_repo_en_rama, f'cd "{repo}" && git commit -m x') == 2
+    assert comando(otro_repo_en_rama, f'git -C "{repo}" commit -m x') == 2
+    assert comando(otro_repo_en_rama, f"cd {repo.as_posix()} && git push") == 2
