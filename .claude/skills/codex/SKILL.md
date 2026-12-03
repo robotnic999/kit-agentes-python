@@ -51,12 +51,19 @@ Después: `git diff` de lo que cambió, la verificación completa de `CLAUDE.md`
 
 ### Revisión (reviewer)
 
+El sandbox de Codex no excluye `.env`: nunca lo corras sobre la carpeta del repo para revisar. Usá una copia
+limpia de lo commiteado (sin `.env` ni `.venv`), en una carpeta temporal fuera del repo:
+
 ```bash
-codex exec review --base main 2>/dev/null
+COPIA="$(mktemp -d)/copia" && mkdir -p "$COPIA" && git diff main...HEAD > "$COPIA/../cambios.diff" && git archive HEAD | tar -x -C "$COPIA"
+cd "$COPIA" && codex exec --skip-git-repo-check --sandbox read-only "Revisá el diff en ../cambios.diff contra specs/NNN-x/spec.md y plan.md. Buscá bugs, reglas de la spec sin cumplir y tests que no prueban lo que dicen. No escribas archivos. Respondé en 20 líneas: archivo, línea, problema y por qué." </dev/null 2>/dev/null
 ```
 
-(`--uncommitted` para cambios sin commitear.) Cada hallazgo de Codex es una pista, no un veredicto:
-comprobalo en el código y descartá lo que no se confirme. El veredicto lo da el reviewer.
+- `--skip-git-repo-check` hace falta porque la copia no es un repo, y `</dev/null` porque si no Codex se queda
+  esperando y no responde.
+- Lo que no esté commiteado no entra en la copia: commiteá antes en la rama.
+- Cada hallazgo de Codex es una pista, no un veredicto: comprobalo en el código y descartá lo que no se confirme.
+  El veredicto lo da el reviewer.
 
 ## Qué NO delegar
 
