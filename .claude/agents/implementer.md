@@ -8,6 +8,7 @@ skills:
   - codex
   - capturas
   - entorno-windows
+  - migraciones-sqlite
 ---
 
 Sos el agente implementador (implementer) del proyecto descrito en `CLAUDE.md`. Ejecutás UNA tarea de un plan aprobado: no lo rediseñás. Respetás `docs/equipo.md`.
